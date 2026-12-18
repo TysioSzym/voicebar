@@ -1,6 +1,6 @@
 # VoiceBar
 
-Small, open-source Windows 11/10 app that shows your **Discord** voice status on the taskbar:
+Small, open-source Windows 11 app that shows your **Discord** voice status on the taskbar:
 
 | Icon | When |
 |---|---|
@@ -32,7 +32,7 @@ Details: [SECURITY.md](SECURITY.md).
 
 ## Requirements
 
-- Windows 11 or Windows 10
+- Windows 11 (Windows 10 is **not tested yet** – it may work, feedback welcome in Issues)
 - [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) (x64)
 - Discord desktop app
 
@@ -75,6 +75,8 @@ Manual way: delete `%APPDATA%\VoiceBar` and the `VoiceBar` value in
 
 ## Known limitations
 
+- Windows 10 is untested. On its taskbar the app buttons reach the clock, so with many open
+  windows the icons may cover the last button; change *Distance* or *Side* in Settings.
 - Windows 11 has no official API for taskbar widgets. VoiceBar places its own small window inside the
   taskbar (no injection). A future Windows update could break this; the watchdog then turns it off
   and the tray icon keeps working.
