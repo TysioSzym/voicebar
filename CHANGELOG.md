@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.3 – 2026-12-18
+
+- Fix: the taskbar icons no longer jump onto the clock area or other widgets while the Start menu
+  (Windows key) or search is open.
+
 ## 0.1.2 – 2026-12-18
 
 - New icon: crossed-out headphones while sound is off (deafened).

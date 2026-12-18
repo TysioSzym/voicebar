@@ -110,6 +110,36 @@ internal sealed class RenderHost : IDisposable
         private bool _overlayVisible;
         private bool _lightTaskbar;
         private int _tick;
+        private int _placedEnd = -1, _pendingEnd = -1;
+        private long _pendingSince;
+        private (int, int) _placedClient;
+
+        /// <summary>
+        /// Moving left (away from the clock) happens at once, moving right only after the free space
+        /// has stayed free for 3 seconds. While the Start menu or search is open, other widgets and
+        /// the tray briefly hide; without this the icons would jump onto them.
+        /// </summary>
+        private int StableEnd(int wanted, (int, int) client)
+        {
+            if (_placedEnd < 0 || client != _placedClient || (wanted > 0 && wanted <= _placedEnd))
+            {
+                _placedEnd = wanted;
+                _placedClient = client;
+                _pendingEnd = -1;
+                return wanted;
+            }
+            if (wanted != _pendingEnd)
+            {
+                _pendingEnd = wanted;
+                _pendingSince = Environment.TickCount64;
+            }
+            else if (Environment.TickCount64 - _pendingSince >= 3000)
+            {
+                _placedEnd = wanted;
+                _pendingEnd = -1;
+            }
+            return _placedEnd;
+        }
 
         public IntPtr ControlHandle => _control.Handle;
 
@@ -190,6 +220,8 @@ internal sealed class RenderHost : IDisposable
                     .Select(r => vertical ? (r.Top, r.Bottom) : (r.Left, r.Right));
                 trayStart = Layout.SkipNeighbours(end, others);
             }
+
+            trayStart = StableEnd(trayStart, (client.Width, client.Height));
 
             var indicators = _host._indicators;
             var color = _lightTaskbar ? Color.FromArgb(255, 28, 28, 28) : Color.White;
