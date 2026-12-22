@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.4 – 2026-12-22
+
+- Fix: the taskbar icons stay in place for as long as the Start menu (Windows key) or search is
+  open. 0.1.3 only delayed the jump by 3 seconds.
+
 ## 0.1.3 – 2026-12-18
 
 - Fix: the taskbar icons no longer jump onto the clock area or other widgets while the Start menu

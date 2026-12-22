@@ -150,16 +150,21 @@ internal static class Native
     /// <summary>
     /// Visible windows that other apps (not Explorer, not us) placed directly in the taskbar,
     /// e.g. battery or network monitors. Rectangles are in taskbar client coordinates.
+    /// Returns null when Windows lists none of the taskbar's own direct children: that happens while
+    /// the Start menu or search is open, and means "unknown", not "there are no widgets".
     /// </summary>
-    public static List<RECT> OtherTaskbarWidgets(IntPtr taskbar)
+    public static List<RECT>? OtherTaskbarWidgets(IntPtr taskbar)
     {
         GetWindowThreadProcessId(taskbar, out var explorer);
         var self = (uint)Environment.ProcessId;
         var result = new List<RECT>();
+        bool complete = false;
         EnumChildWindows(taskbar, (h, _) =>
         {
-            if (GetParent(h) == taskbar && IsWindowVisible(h) &&
-                GetWindowThreadProcessId(h, out var pid) != 0 && pid != explorer && pid != self &&
+            if (GetParent(h) != taskbar) return true;
+            if (GetWindowThreadProcessId(h, out var pid) == 0) return true;
+            if (pid == explorer) complete = true;
+            if (IsWindowVisible(h) && pid != explorer && pid != self &&
                 GetWindowRect(h, out var r) && r.Width > 0 && r.Height > 0)
             {
                 MapWindowPoints(IntPtr.Zero, taskbar, ref r, 2);
@@ -167,7 +172,7 @@ internal static class Native
             }
             return true;
         }, IntPtr.Zero);
-        return result;
+        return complete ? result : null;
     }
 
     [DllImport("user32.dll")]

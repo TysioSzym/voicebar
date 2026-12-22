@@ -216,9 +216,17 @@ internal sealed class RenderHost : IDisposable
             {
                 bool vertical = client.Height > client.Width;
                 int end = trayStart > 0 ? trayStart : (vertical ? client.Height : client.Width);
-                var others = Native.OtherTaskbarWidgets(taskbar)
-                    .Select(r => vertical ? (r.Top, r.Bottom) : (r.Left, r.Right));
-                trayStart = Layout.SkipNeighbours(end, others);
+                var widgets = Native.OtherTaskbarWidgets(taskbar);
+                if (widgets == null && _placedEnd >= 0 && _placedClient == (client.Width, client.Height))
+                {
+                    // Start menu or search is open: we cannot see the other widgets, so stay put.
+                    trayStart = _placedEnd;
+                }
+                else
+                {
+                    var others = (widgets ?? []).Select(r => vertical ? (r.Top, r.Bottom) : (r.Left, r.Right));
+                    trayStart = Layout.SkipNeighbours(end, others);
+                }
             }
 
             trayStart = StableEnd(trayStart, (client.Width, client.Height));
