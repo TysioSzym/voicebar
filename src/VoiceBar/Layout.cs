@@ -10,7 +10,8 @@ public static class Layout
     /// <paramref name="trayStart"/> is where the notification area begins (x for a horizontal bar,
     /// y for a vertical one), or -1 when unknown.
     /// </summary>
-    public static Point InTaskbar(Size taskbar, int trayStart, Size widget, TaskbarAnchor anchor, int offset)
+    public static Point InTaskbar(Size taskbar, int trayStart, Size widget, TaskbarAnchor anchor, int offset,
+        int start = 0)
     {
         bool vertical = taskbar.Height > taskbar.Width;
         int length = vertical ? taskbar.Height : taskbar.Width;
@@ -19,7 +20,7 @@ public static class Layout
         int across = vertical ? widget.Width : widget.Height;
 
         int end = trayStart > 0 && trayStart <= length ? trayStart : length;
-        int pos = anchor == TaskbarAnchor.Right ? end - offset - along : offset;
+        int pos = anchor == TaskbarAnchor.Right ? end - offset - along : start + offset;
         pos = Math.Clamp(pos, 0, Math.Max(0, length - along));
         int center = Math.Max(0, (thickness - across) / 2);
 
@@ -47,6 +48,29 @@ public static class Layout
             }
         }
         return end;
+    }
+
+    /// <summary>
+    /// The mirror of <see cref="SkipNeighbours"/> for the left side: moves the start point right past
+    /// widgets (weather, other apps) that sit there.
+    /// </summary>
+    public static int SkipFromStart(int start, IEnumerable<(int Start, int End)> others, int tolerance = 12)
+    {
+        var list = others.ToList();
+        bool moved = true;
+        while (moved)
+        {
+            moved = false;
+            foreach (var (from, to) in list)
+            {
+                if (to > start && from <= start + tolerance)
+                {
+                    start = to;
+                    moved = true;
+                }
+            }
+        }
+        return start;
     }
 
     /// <summary>

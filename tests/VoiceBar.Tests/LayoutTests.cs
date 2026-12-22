@@ -92,4 +92,11 @@ public class LayoutTests
 
     [Fact]
     public void Dpi_scaling() => Assert.Equal(24, Layout.Scale(16, 144));
+    [Fact]
+    public void Left_side_skips_the_weather_button_and_neighbours()
+    {
+        Assert.Equal(198, Layout.SkipFromStart(0, [(8, 198), (900, 950)]));
+        Assert.Equal(260, Layout.SkipFromStart(0, [(200, 260), (8, 198)]));
+        Assert.Equal(0, Layout.SkipFromStart(0, [(1300, 1500)]));
+    }
 }

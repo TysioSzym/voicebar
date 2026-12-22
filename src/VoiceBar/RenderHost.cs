@@ -110,6 +110,8 @@ internal sealed class RenderHost : IDisposable
         private bool _overlayVisible;
         private bool _lightTaskbar;
         private int _tick;
+        private readonly WidgetsButtonWatcher _widgetsButton = new();
+        private int _leftStart;
         private int _placedEnd = -1, _pendingEnd = -1;
         private long _pendingSince;
         private (int, int) _placedClient;
@@ -212,9 +214,15 @@ internal sealed class RenderHost : IDisposable
                 trayStart = client.Height > client.Width ? trayRect.Top : trayRect.Left;
             }
 
+            bool vertical = client.Height > client.Width;
+
+            // The weather button, in the same coordinates as the other widgets.
+            (int Start, int End)? weather = null;
+            if (!vertical && _widgetsButton.Span is { } span && Native.GetWindowRect(taskbar, out var bar))
+                weather = (span.Left - bar.Left, span.Right - bar.Left);
+
             if (options.TaskbarAnchor == TaskbarAnchor.Right)
             {
-                bool vertical = client.Height > client.Width;
                 int end = trayStart > 0 ? trayStart : (vertical ? client.Height : client.Width);
                 var widgets = Native.OtherTaskbarWidgets(taskbar);
                 if (widgets == null && _placedEnd >= 0 && _placedClient == (client.Width, client.Height))
@@ -225,7 +233,19 @@ internal sealed class RenderHost : IDisposable
                 else
                 {
                     var others = (widgets ?? []).Select(r => vertical ? (r.Top, r.Bottom) : (r.Left, r.Right));
+                    if (weather is { } w) others = others.Append(w);
                     trayStart = Layout.SkipNeighbours(end, others);
+                }
+            }
+
+            else
+            {
+                var widgets = Native.OtherTaskbarWidgets(taskbar);
+                if (widgets != null) // null = Start menu or search is open: stay put
+                {
+                    var others = widgets.Select(r => vertical ? (r.Top, r.Bottom) : (r.Left, r.Right));
+                    if (weather is { } w) others = others.Append(w);
+                    _leftStart = Layout.SkipFromStart(0, others);
                 }
             }
 
@@ -234,13 +254,13 @@ internal sealed class RenderHost : IDisposable
             var indicators = _host._indicators;
             var color = _lightTaskbar ? Color.FromArgb(255, 28, 28, 28) : Color.White;
             int iconPx = Layout.Scale(options.TaskbarIconSize, dpi);
-            var key = $"{indicators}|{iconPx}|{color.ToArgb()}|{client.Width}x{client.Height}|{trayStart}|{options.TaskbarAnchor}|{options.TaskbarOffset}";
+            var key = $"{indicators}|{iconPx}|{color.ToArgb()}|{client.Width}x{client.Height}|{trayStart}|{options.TaskbarAnchor}|{options.TaskbarOffset}|{_leftStart}";
 
             if (key != _taskbarKey)
             {
                 using var bmp = IconPainter.Paint(indicators, iconPx, color, background: false);
                 var pos = Layout.InTaskbar(new Size(client.Width, client.Height), trayStart, bmp.Size,
-                    options.TaskbarAnchor, Layout.Scale(options.TaskbarOffset, dpi));
+                    options.TaskbarAnchor, Layout.Scale(options.TaskbarOffset, dpi), _leftStart);
                 _taskbarWindow.Update(bmp, pos, Native.HWND_TOP);
                 _taskbarKey = key;
             }
@@ -370,6 +390,7 @@ internal sealed class RenderHost : IDisposable
         public void Dispose()
         {
             _timer.Dispose();
+            _widgetsButton.Dispose();
             DetachTaskbar();
             _overlay.DestroyHandle();
             _control.DestroyHandle();

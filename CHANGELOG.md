@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.5 – 2026-12-22
+
+- Fix: with the icons on the left side of the taskbar, they no longer cover the Windows weather
+  (widgets) button.
+
 ## 0.1.4 – 2026-12-22
 
 - Fix: the taskbar icons stay in place for as long as the Start menu (Windows key) or search is
